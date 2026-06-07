@@ -1,0 +1,322 @@
+<?php
+namespace App\Controllers;
+
+use App\Core\Controller;
+
+class AdminController extends Controller {
+
+    public function index() {
+        $this->checkAdmin();
+
+        // Admin Statistics
+        $total_users = $this->db->query("SELECT COUNT(*) FROM users WHERE role = 'user'")->fetchColumn();
+        $total_payouts = $this->db->query("SELECT SUM(amount) FROM transactions WHERE type = 'debit' AND status = 'approved' AND reference_type = 'withdrawal'")->fetchColumn() ?? 0.00;
+        $pending_tasks = $this->db->query("SELECT COUNT(*) FROM submissions WHERE status = 'pending'")->fetchColumn();
+        $pending_withdrawals = $this->db->query("SELECT COUNT(*) FROM transactions WHERE type = 'debit' AND status = 'pending' AND reference_type = 'withdrawal'")->fetchColumn();
+
+        $this->render('admin/dashboard', [
+            'total_users' => $total_users,
+            'total_payouts' => $total_payouts,
+            'pending_tasks' => $pending_tasks,
+            'pending_withdrawals' => $pending_withdrawals
+        ], 'layouts/admin_header');
+    }
+
+    public function settings() {
+        $this->checkAdmin();
+        $this->render('admin/settings', [], 'layouts/admin_header');
+    }
+
+    public function saveSettings() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        foreach ($_POST as $key => $value) {
+            if ($key === 'csrf_token') continue;
+            
+            $stmt = $this->db->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+            $stmt->execute([$key, $value, $value]);
+        }
+
+        $this->redirect('/admin/settings');
+    }
+
+    public function users() {
+        $this->checkAdmin();
+        $stmt = $this->db->query("SELECT * FROM users ORDER BY id DESC");
+        $users = $stmt->fetchAll();
+
+        $this->render('admin/users', ['users' => $users], 'layouts/admin_header');
+    }
+
+    public function updateUserStatus() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $user_id = $_POST['user_id'] ?? null;
+        $status = $_POST['status'] ?? 'active';
+
+        if ($user_id) {
+            $stmt = $this->db->prepare("UPDATE users SET status = ? WHERE id = ?");
+            $stmt->execute([$status, $user_id]);
+        }
+
+        $this->redirect('/admin/users');
+    }
+
+    public function projects() {
+        $this->checkAdmin();
+        $stmt = $this->db->query("SELECT * FROM projects ORDER BY id DESC");
+        $projects = $stmt->fetchAll();
+
+        $this->render('admin/projects', ['projects' => $projects], 'layouts/admin_header');
+    }
+
+    public function saveProject() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $title = trim($_POST['title'] ?? '');
+        $category = trim($_POST['category'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        $instructions = trim($_POST['instructions'] ?? '');
+        $reward_points = intval($_POST['reward_points'] ?? 0);
+        $status = $_POST['status'] ?? 'active';
+
+        $stmt = $this->db->prepare("INSERT INTO projects (title, category, description, instructions, reward_points, status) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$title, $category, $description, $instructions, $reward_points, $status]);
+
+        $this->redirect('/admin/projects');
+    }
+
+    public function submissions() {
+        $this->checkAdmin();
+        $stmt = $this->db->query("SELECT s.*, u.name as user_name, p.title as project_title, p.reward_points FROM submissions s 
+            JOIN users u ON s.user_id = u.id 
+            JOIN projects p ON s.project_id = p.id 
+            ORDER BY s.id DESC");
+        $submissions = $stmt->fetchAll();
+
+        $this->render('admin/submissions', ['submissions' => $submissions], 'layouts/admin_header');
+    }
+
+    public function reviewSubmission() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $sub_id = $_POST['submission_id'] ?? null;
+        $status = $_POST['status'] ?? 'pending';
+        $remarks = trim($_POST['admin_remarks'] ?? '');
+
+        if (!$sub_id) {
+            die("Invalid Submission ID.");
+        }
+
+        try {
+            $this->db->beginTransaction();
+
+            // Fetch submission details
+            $stmt = $this->db->prepare("SELECT s.*, p.reward_points, p.title as project_title FROM submissions s JOIN projects p ON s.project_id = p.id WHERE s.id = ?");
+            $stmt->execute([$sub_id]);
+            $sub = $stmt->fetch();
+
+            if ($sub && $sub['status'] === 'pending') {
+                // Update submission status
+                $stmt = $this->db->prepare("UPDATE submissions SET status = ?, admin_remarks = ? WHERE id = ?");
+                $stmt->execute([$status, $remarks, $sub_id]);
+
+                if ($status === 'approved') {
+                    $points = $sub['reward_points'];
+                    $amount = $points * floatval($this->settings['points_rate'] ?? 0.01);
+                    $user_id = $sub['user_id'];
+
+                    // 1. Credit direct reward to the user
+                    $stmt = $this->db->prepare("INSERT INTO transactions (user_id, type, amount, points, reference_type, reference_id, description, status) VALUES (?, 'credit', ?, ?, 'project', ?, ?, 'approved')");
+                    $stmt->execute([$user_id, $amount, $points, $sub['project_id'], "Reward for completing project: " . $sub['project_title']]);
+
+                    // Send notifications
+                    $stmt = $this->db->prepare("INSERT INTO notifications (user_id, message, type) VALUES (?, ?, 'success')");
+                    $stmt->execute([$user_id, "Your task submission for project '{$sub['project_title']}' has been approved. Received {$points} points."]);
+
+                    // 2. Multilevel Affiliate Commission distribution
+                    if ($this->settings['toggle_affiliate'] == '1') {
+                        // Level 1 Commission (Direct Upline)
+                        $stmt = $this->db->prepare("SELECT referred_by FROM users WHERE id = ?");
+                        $stmt->execute([$user_id]);
+                        $upline_id = $stmt->fetchColumn();
+
+                        $lvl = 1;
+                        while ($upline_id && $lvl <= 5) {
+                            $commission_pct = floatval($this->settings["commission_level_{$lvl}"] ?? 0.00);
+                            if ($lvl == 1) {
+                                // Default L1 commission or Direct Sale commission (let's use standard levels configuration)
+                                $commission_pct = floatval($this->settings['commission_direct'] ?? 50.00);
+                            }
+                            
+                            if ($commission_pct > 0) {
+                                $comm_amount = $amount * ($commission_pct / 100);
+                                $comm_points = intval($points * ($commission_pct / 100));
+
+                                $stmt = $this->db->prepare("INSERT INTO transactions (user_id, type, amount, points, reference_type, reference_id, description, status) VALUES (?, 'credit', ?, ?, 'referral', ?, ?, 'approved')");
+                                $stmt->execute([$upline_id, $comm_amount, $comm_points, $user_id, "Affiliate Level {$lvl} commission from submission check"]);
+
+                                $stmt = $this->db->prepare("INSERT INTO notifications (user_id, message, type) VALUES (?, ?, 'info')");
+                                $stmt->execute([$upline_id, "Received Level {$lvl} referral commission of {$comm_points} points from downline member."]);
+                            }
+
+                            // Fetch next upline
+                            $stmt = $this->db->prepare("SELECT referred_by FROM users WHERE id = ?");
+                            $stmt->execute([$upline_id]);
+                            $upline_id = $stmt->fetchColumn();
+                            $lvl++;
+                        }
+                    }
+                } elseif ($status === 'rejected') {
+                    $stmt = $this->db->prepare("INSERT INTO notifications (user_id, message, type) VALUES (?, ?, 'danger')");
+                    $stmt->execute([$sub['user_id'], "Your task submission for project '{$sub['project_title']}' has been rejected. Remarks: {$remarks}"]);
+                }
+            }
+
+            $this->db->commit();
+            $this->redirect('/admin/submissions');
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            die("Submissions review processing error: " . $e->getMessage());
+        }
+    }
+
+    public function jobs() {
+        $this->checkAdmin();
+        $stmt = $this->db->query("SELECT * FROM jobs ORDER BY id DESC");
+        $jobs = $stmt->fetchAll();
+
+        $this->render('admin/jobs', ['jobs' => $jobs], 'layouts/admin_header');
+    }
+
+    public function saveJob() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $company = trim($_POST['company_name'] ?? '');
+        $title = trim($_POST['title'] ?? '');
+        $salary = trim($_POST['salary'] ?? '');
+        $location = trim($_POST['location'] ?? '');
+        $experience = trim($_POST['experience'] ?? '');
+        $skills = trim($_POST['skills'] ?? '');
+
+        $stmt = $this->db->prepare("INSERT INTO jobs (company_name, title, salary, location, experience, skills) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$company, $title, $salary, $location, $experience, $skills]);
+
+        $this->redirect('/admin/jobs');
+    }
+
+    public function courses() {
+        $this->checkAdmin();
+        $stmt = $this->db->query("SELECT * FROM courses ORDER BY id DESC");
+        $courses = $stmt->fetchAll();
+
+        $this->render('admin/courses', ['courses' => $courses], 'layouts/admin_header');
+    }
+
+    public function saveCourse() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $title = trim($_POST['title'] ?? '');
+        $category = trim($_POST['category'] ?? '');
+        $description = trim($_POST['description'] ?? '');
+        $price = floatval($_POST['price'] ?? 0.00);
+        $is_free = $price == 0 ? 1 : 0;
+
+        $stmt = $this->db->prepare("INSERT INTO courses (title, category, description, price, is_free) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$title, $category, $description, $price, $is_free]);
+
+        $this->redirect('/admin/courses');
+    }
+
+    public function saveLesson() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $course_id = $_POST['course_id'] ?? null;
+        $title = trim($_POST['title'] ?? '');
+        $video = trim($_POST['video_url'] ?? '');
+        $content = trim($_POST['content'] ?? '');
+
+        if ($course_id) {
+            $stmt = $this->db->prepare("INSERT INTO lessons (course_id, title, video_url, content) VALUES (?, ?, ?, ?)");
+            $stmt->execute([$course_id, $title, $video, $content]);
+        }
+
+        $this->redirect('/admin/courses');
+    }
+
+    public function withdrawals() {
+        $this->checkAdmin();
+        $stmt = $this->db->query("SELECT t.*, u.name as user_name, u.email as user_email FROM transactions t 
+            JOIN users u ON t.user_id = u.id 
+            WHERE t.reference_type = 'withdrawal' 
+            ORDER BY t.id DESC");
+        $withdrawals = $stmt->fetchAll();
+
+        $this->render('admin/withdrawals', ['withdrawals' => $withdrawals], 'layouts/admin_header');
+    }
+
+    public function reviewWithdrawal() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $tx_id = $_POST['tx_id'] ?? null;
+        $status = $_POST['status'] ?? 'pending';
+
+        if ($tx_id) {
+            $stmt = $this->db->prepare("UPDATE transactions SET status = ? WHERE id = ?");
+            $stmt->execute([$status, $tx_id]);
+
+            // Notify user
+            $stmt = $this->db->prepare("SELECT user_id, amount FROM transactions WHERE id = ?");
+            $stmt->execute([$tx_id]);
+            $tx = $stmt->fetch();
+            if ($tx) {
+                $msg = $status === 'approved' ? "Your withdrawal request of {$tx['amount']} has been approved and processed." : "Your withdrawal request of {$tx['amount']} was rejected.";
+                $stmt = $this->db->prepare("INSERT INTO notifications (user_id, message, type) VALUES (?, ?, ?)");
+                $stmt->execute([$tx['user_id'], $msg, $status === 'approved' ? 'success' : 'danger']);
+            }
+        }
+
+        $this->redirect('/admin/withdrawals');
+    }
+
+    public function pages() {
+        $this->checkAdmin();
+
+        $stmt = $this->db->prepare("SELECT content FROM pages WHERE slug = 'home'");
+        $stmt->execute();
+        $page = $stmt->fetch();
+        $home = json_decode($page['content'] ?? '{}', true);
+
+        $this->render('admin/pages', ['home' => $home], 'layouts/admin_header');
+    }
+
+    public function savePage() {
+        $this->checkAdmin();
+        $this->validateCsrf();
+
+        $data = [
+            'hero_title' => $_POST['hero_title'] ?? '',
+            'hero_desc' => $_POST['hero_desc'] ?? '',
+            'hero_cta_text' => $_POST['hero_cta_text'] ?? '',
+            'about_title' => $_POST['about_title'] ?? '',
+            'about_desc' => $_POST['about_desc'] ?? '',
+            'about_mission' => $_POST['about_mission'] ?? '',
+            'about_vision' => $_POST['about_vision'] ?? ''
+        ];
+
+        $json = json_encode($data);
+
+        $stmt = $this->db->prepare("UPDATE pages SET content = ? WHERE slug = 'home'");
+        $stmt->execute([$json]);
+
+        $this->redirect('/admin/pages');
+    }
+}
