@@ -51,7 +51,14 @@ class Controller {
         $content = ob_get_clean();
 
         $layoutPath = __DIR__ . "/../Views/{$layout}.php";
-        $footerPath = __DIR__ . "/../Views/" . (strpos($layout, 'admin') !== false ? 'layouts/admin_footer.php' : 'layouts/footer.php');
+        if (strpos($layout, 'admin') !== false) {
+            $footer = 'layouts/admin_footer.php';
+        } elseif (strpos($layout, 'auth') !== false) {
+            $footer = 'layouts/auth_footer.php';
+        } else {
+            $footer = 'layouts/footer.php';
+        }
+        $footerPath = __DIR__ . "/../Views/" . $footer;
 
         if (file_exists($layoutPath)) {
             require $layoutPath;

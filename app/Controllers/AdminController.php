@@ -25,7 +25,13 @@ class AdminController extends Controller {
 
     public function settings() {
         $this->checkAdmin();
-        $this->render('admin/settings', [], 'layouts/admin_header');
+
+        $stmt = $this->db->prepare("SELECT content FROM pages WHERE slug = 'home'");
+        $stmt->execute();
+        $page = $stmt->fetch();
+        $home = json_decode($page['content'] ?? '{}', true) ?: [];
+
+        $this->render('admin/settings', ['home' => $home], 'layouts/admin_header');
     }
 
     public function saveSettings() {
@@ -33,13 +39,86 @@ class AdminController extends Controller {
         $this->validateCsrf();
 
         foreach ($_POST as $key => $value) {
-            if ($key === 'csrf_token') continue;
+            if ($key === 'csrf_token' || $key === 'home') continue;
+            if (is_array($value)) continue;
             
             $stmt = $this->db->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
             $stmt->execute([$key, $value, $value]);
         }
 
+        $logoUrl = $this->handleSettingUpload('logo_file', ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'], 'logo');
+        if ($logoUrl) {
+            $this->saveSetting('logo_url', $logoUrl);
+        }
+
+        $faviconUrl = $this->handleSettingUpload('favicon_file', ['ico', 'jpg', 'jpeg', 'png', 'webp', 'svg'], 'favicon');
+        if ($faviconUrl) {
+            $this->saveSetting('favicon_url', $faviconUrl);
+        }
+
+        if (isset($_POST['home']) && is_array($_POST['home'])) {
+            $this->saveHomeContent($_POST['home']);
+        }
+
         $this->redirect('/admin/settings');
+    }
+
+    private function saveSetting($key, $value) {
+        $stmt = $this->db->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = ?");
+        $stmt->execute([$key, $value, $value]);
+    }
+
+    private function handleSettingUpload($field, array $allowedExtensions, $prefix) {
+        if (!isset($_FILES[$field]) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) {
+            return null;
+        }
+
+        $fileName = $_FILES[$field]['name'] ?? '';
+        $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+        if (!in_array($fileExtension, $allowedExtensions, true)) {
+            return null;
+        }
+
+        $uploadDir = __DIR__ . '/../../public/uploads/settings/';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0777, true);
+        }
+
+        $newFileName = $prefix . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $fileExtension;
+        $destPath = $uploadDir . $newFileName;
+
+        if (!move_uploaded_file($_FILES[$field]['tmp_name'], $destPath)) {
+            return null;
+        }
+
+        return '/public/uploads/settings/' . $newFileName;
+    }
+
+    private function saveHomeContent(array $homeInput) {
+        $allowedKeys = [
+            'hero_title',
+            'hero_desc',
+            'hero_cta_text',
+            'about_title',
+            'about_desc',
+            'about_mission',
+            'about_vision',
+        ];
+
+        $stmt = $this->db->prepare("SELECT content FROM pages WHERE slug = 'home'");
+        $stmt->execute();
+        $page = $stmt->fetch();
+        $home = json_decode($page['content'] ?? '{}', true) ?: [];
+
+        foreach ($allowedKeys as $key) {
+            if (array_key_exists($key, $homeInput)) {
+                $home[$key] = trim((string)$homeInput[$key]);
+            }
+        }
+
+        $json = json_encode($home);
+        $stmt = $this->db->prepare("INSERT INTO pages (slug, title, content) VALUES ('home', 'Home', ?) ON DUPLICATE KEY UPDATE content = ?");
+        $stmt->execute([$json, $json]);
     }
 
     public function users() {

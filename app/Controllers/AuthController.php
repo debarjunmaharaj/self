@@ -42,6 +42,69 @@ class AuthController extends Controller {
         }
     }
 
+    public function googleRedirect() {
+        if (($this->settings['toggle_google_login'] ?? '0') !== '1') {
+            die('Google login is disabled.');
+        }
+
+        $clientId = trim($this->settings['google_client_id'] ?? '');
+        $clientSecret = trim($this->settings['google_client_secret'] ?? '');
+        if ($clientId === '' || $clientSecret === '') {
+            die('Google login is not configured.');
+        }
+
+        $state = bin2hex(random_bytes(16));
+        $_SESSION['google_oauth_state'] = $state;
+
+        $params = [
+            'client_id' => $clientId,
+            'redirect_uri' => $this->getGoogleCallbackUrl(),
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'state' => $state,
+            'access_type' => 'online',
+            'prompt' => 'select_account',
+        ];
+
+        header('Location: https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params));
+        exit;
+    }
+
+    public function googleCallback() {
+        if (($this->settings['toggle_google_login'] ?? '0') !== '1') {
+            die('Google login is disabled.');
+        }
+
+        $state = $_GET['state'] ?? '';
+        if (!$state || !isset($_SESSION['google_oauth_state']) || !hash_equals($_SESSION['google_oauth_state'], $state)) {
+            die('Invalid Google login state.');
+        }
+        unset($_SESSION['google_oauth_state']);
+
+        $code = $_GET['code'] ?? '';
+        if ($code === '') {
+            die('Google authorization code missing.');
+        }
+
+        $token = $this->requestGoogleToken($code);
+        $profile = $this->getGoogleProfile($token);
+        if (empty($profile['email'])) {
+            die('Google did not return an email address.');
+        }
+
+        $user = $this->findOrCreateGoogleUser($profile);
+        if ($user['status'] !== 'active') {
+            die('Your account is suspended or banned.');
+        }
+
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['user_name'] = $user['name'];
+        $_SESSION['user_email'] = $user['email'];
+        $_SESSION['user_role'] = $user['role'];
+
+        $this->redirect('/dashboard');
+    }
+
     public function showRegister() {
         if (isset($_SESSION['user_id'])) {
             $this->redirect('/dashboard');
@@ -137,5 +200,98 @@ class AuthController extends Controller {
     public function logout() {
         session_destroy();
         $this->redirect('/login');
+    }
+
+    private function getGoogleCallbackUrl() {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        return $scheme . '://' . $host . $this->getBasePath() . '/auth/google/callback';
+    }
+
+    private function requestGoogleToken($code) {
+        $payload = http_build_query([
+            'code' => $code,
+            'client_id' => trim($this->settings['google_client_id'] ?? ''),
+            'client_secret' => trim($this->settings['google_client_secret'] ?? ''),
+            'redirect_uri' => $this->getGoogleCallbackUrl(),
+            'grant_type' => 'authorization_code',
+        ]);
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
+                'content' => $payload,
+                'ignore_errors' => true,
+            ],
+        ]);
+
+        $response = file_get_contents('https://oauth2.googleapis.com/token', false, $context);
+        $token = json_decode($response ?: '{}', true);
+        if (empty($token['access_token']) && empty($token['id_token'])) {
+            die('Google token request failed.');
+        }
+
+        return $token;
+    }
+
+    private function getGoogleProfile(array $token) {
+        if (!empty($token['id_token'])) {
+            $parts = explode('.', $token['id_token']);
+            if (count($parts) >= 2) {
+                $payload = json_decode($this->base64UrlDecode($parts[1]), true);
+                if (!empty($payload['email'])) {
+                    return [
+                        'email' => $payload['email'],
+                        'name' => $payload['name'] ?? $payload['email'],
+                        'picture' => $payload['picture'] ?? null,
+                    ];
+                }
+            }
+        }
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => "Authorization: Bearer " . ($token['access_token'] ?? '') . "\r\n",
+                'ignore_errors' => true,
+            ],
+        ]);
+        $response = file_get_contents('https://www.googleapis.com/oauth2/v3/userinfo', false, $context);
+        return json_decode($response ?: '{}', true) ?: [];
+    }
+
+    private function base64UrlDecode($value) {
+        $remainder = strlen($value) % 4;
+        if ($remainder) {
+            $value .= str_repeat('=', 4 - $remainder);
+        }
+        return base64_decode(strtr($value, '-_', '+/'));
+    }
+
+    private function findOrCreateGoogleUser(array $profile) {
+        $email = trim($profile['email']);
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE email = ?");
+        $stmt->execute([$email]);
+        $user = $stmt->fetch();
+        if ($user) {
+            if (!empty($profile['picture']) && empty($user['profile_photo'])) {
+                $stmt = $this->db->prepare("UPDATE users SET profile_photo = ? WHERE id = ?");
+                $stmt->execute([$profile['picture'], $user['id']]);
+                $user['profile_photo'] = $profile['picture'];
+            }
+            return $user;
+        }
+
+        $name = trim($profile['name'] ?? '') ?: $email;
+        $refCode = 'REF' . strtoupper(substr(uniqid(), 7, 5));
+        $password = password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT);
+
+        $stmt = $this->db->prepare("INSERT INTO users (name, email, password, profile_photo, referral_code) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$name, $email, $password, $profile['picture'] ?? null, $refCode]);
+
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE id = ?");
+        $stmt->execute([$this->db->lastInsertId()]);
+        return $stmt->fetch();
     }
 }

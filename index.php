@@ -36,6 +36,8 @@ $router->post('/install', [\App\Controllers\InstallController::class, 'processIn
 $router->get('/', [\App\Controllers\HomeController::class, 'index']);
 $router->get('/login', [\App\Controllers\AuthController::class, 'showLogin']);
 $router->post('/login', [\App\Controllers\AuthController::class, 'login']);
+$router->get('/auth/google', [\App\Controllers\AuthController::class, 'googleRedirect']);
+$router->get('/auth/google/callback', [\App\Controllers\AuthController::class, 'googleCallback']);
 $router->get('/register', [\App\Controllers\AuthController::class, 'showRegister']);
 $router->post('/register', [\App\Controllers\AuthController::class, 'register']);
 $router->get('/logout', [\App\Controllers\AuthController::class, 'logout']);
