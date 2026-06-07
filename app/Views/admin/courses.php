@@ -63,4 +63,63 @@
             </form>
         </div>
     </div>
+
+    <!-- Quiz and Question Management -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+        <!-- New Quiz Form -->
+        <div class="bg-[#111827] border border-gray-800 p-6 rounded-3xl space-y-4">
+            <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-list-check text-indigo-400 mr-2"></i> Create Course Quiz</h3>
+            <form action="/admin/quizzes" method="POST" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Target Course</label>
+                    <select name="course_id" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" required>
+                        <?php foreach ($courses as $c): ?>
+                            <option value="<?= $c['id'] ?>"><?= htmlspecialchars($c['title']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Quiz Title</label>
+                    <input type="text" name="title" placeholder="e.g. Final Certification Exam" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" required>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
+                    Add Quiz to Course
+                </button>
+            </form>
+        </div>
+
+        <!-- Add Quiz Question Form -->
+        <div class="bg-[#111827] border border-gray-800 p-6 rounded-3xl space-y-4">
+            <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-circle-question text-indigo-400 mr-2"></i> Add Quiz Question</h3>
+            <form action="/admin/quiz-questions" method="POST" class="space-y-4">
+                <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Select Quiz</label>
+                    <select name="quiz_id" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" required>
+                        <?php
+                        $quizzes = $this->db->query("SELECT q.*, c.title as course_title FROM quizzes q JOIN courses c ON q.course_id = c.id")->fetchAll();
+                        foreach ($quizzes as $q): ?>
+                            <option value="<?= $q['id'] ?>"><?= htmlspecialchars($q['course_title']) ?> - <?= htmlspecialchars($q['title']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Question</label>
+                    <input type="text" name="question" placeholder="e.g. What is the capital of France?" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" required>
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Options (JSON array for MCQ)</label>
+                    <input type="text" name="options" placeholder='["Paris", "London", "Berlin", "Madrid"]' class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Correct Answer</label>
+                    <input type="text" name="correct_answer" placeholder="Paris" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" required>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-sm transition-colors">
+                    Add Question
+                </button>
+            </form>
+        </div>
+    </div>
 </div>

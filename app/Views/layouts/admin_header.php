@@ -62,6 +62,14 @@
                 <i class="fa-solid fa-check-double w-5 text-indigo-400"></i>
                 <span>Verify Task Proofs</span>
             </a>
+            <a href="<?= $basePath ?>/admin/offers" class="flex items-center space-x-3 px-4 py-2.5 rounded-xl hover:bg-gray-800/60 text-sm font-medium transition-colors">
+                <i class="fa-solid fa-piggy-bank w-5 text-indigo-400"></i>
+                <span>Financial Offers</span>
+            </a>
+            <a href="<?= $basePath ?>/admin/offer-applications" class="flex items-center space-x-3 px-4 py-2.5 rounded-xl hover:bg-gray-800/60 text-sm font-medium transition-colors">
+                <i class="fa-solid fa-file-invoice-dollar w-5 text-indigo-400"></i>
+                <span>Offer Applications</span>
+            </a>
             <a href="<?= $basePath ?>/admin/jobs" class="flex items-center space-x-3 px-4 py-2.5 rounded-xl hover:bg-gray-800/60 text-sm font-medium transition-colors">
                 <i class="fa-solid fa-briefcase w-5 text-indigo-400"></i>
                 <span>Job Openings</span>

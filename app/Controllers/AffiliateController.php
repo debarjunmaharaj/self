@@ -36,4 +36,16 @@ class AffiliateController extends Controller {
             'downline' => $downline
         ]);
     }
+
+    public function leaderboard() {
+        $this->checkAuth();
+
+        $stmt = $this->db->query("SELECT u.name, u.level_achieved, u.profile_photo,
+            (SELECT SUM(points) FROM transactions WHERE user_id = u.id AND type = 'credit' AND status = 'approved') as total_pts
+            FROM users u WHERE u.role = 'user'
+            ORDER BY total_pts DESC LIMIT 10");
+        $leaderboard = $stmt->fetchAll();
+
+        $this->render('dashboard/leaderboard', ['leaderboard' => $leaderboard]);
+    }
 }

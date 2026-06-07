@@ -26,6 +26,10 @@ class Controller {
         return str_replace('/index.php', '', $scriptName);
     }
 
+    protected function getSetting($key, $default = null) {
+        return $this->settings[$key] ?? $default;
+    }
+
     protected function render($view, $data = [], $layout = 'layouts/header') {
         extract($data);
         $settings = $this->settings;

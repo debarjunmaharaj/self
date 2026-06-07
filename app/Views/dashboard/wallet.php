@@ -26,9 +26,14 @@
         </div>
 
         <!-- Request Payout -->
-        <?php if (($settings['toggle_withdrawals'] ?? '1') == '1'): ?>
-            <div class="bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-800 p-6 rounded-3xl lg:col-span-2 space-y-4">
-                <h3 class="text-lg font-bold">Request Withdrawal</h3>
+        <div class="bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-800 p-6 rounded-3xl lg:col-span-2 space-y-4">
+            <div class="flex gap-4 border-b border-gray-800 mb-4 pb-2">
+                <button onclick="switchWalletTab('withdraw')" id="withdrawTabBtn" class="text-sm font-bold text-indigo-400 border-b-2 border-indigo-400 pb-2">Withdrawal</button>
+                <button onclick="switchWalletTab('transfer')" id="transferTabBtn" class="text-sm font-bold text-gray-500 hover:text-indigo-400 pb-2 transition-colors">P2P Transfer</button>
+            </div>
+
+            <div id="withdrawSection">
+                <h3 class="text-lg font-bold mb-4">Request Withdrawal</h3>
                 <form action="/wallet/withdraw" method="POST" class="space-y-4">
                     <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -54,7 +59,28 @@
                     </button>
                 </form>
             </div>
-        <?php endif; ?>
+
+            <div id="transferSection" class="hidden">
+                <h3 class="text-lg font-bold mb-4">P2P Balance Transfer</h3>
+                <form action="/wallet/transfer" method="POST" class="space-y-4">
+                    <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Recipient Email</label>
+                            <input type="email" name="email" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors" placeholder="user@example.com" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Amount ($)</label>
+                            <input type="number" step="0.01" name="amount" min="0.01" max="<?= $wallet_balance ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors" required>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 italic"><i class="fa-solid fa-circle-info mr-1"></i> Funds will be transferred instantly to the recipient's wallet.</p>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-xl text-sm font-semibold transition-colors">
+                        Transfer Now
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
 
     <!-- Full Transactions Ledger -->
@@ -98,3 +124,28 @@
         </div>
     </div>
 </div>
+
+<script>
+    function switchWalletTab(tab) {
+        const withdrawSection = document.getElementById('withdrawSection');
+        const transferSection = document.getElementById('transferSection');
+        const withdrawBtn = document.getElementById('withdrawTabBtn');
+        const transferBtn = document.getElementById('transferTabBtn');
+
+        if (tab === 'withdraw') {
+            withdrawSection.classList.remove('hidden');
+            transferSection.classList.add('hidden');
+            withdrawBtn.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-400');
+            withdrawBtn.classList.remove('text-gray-500');
+            transferBtn.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-400');
+            transferBtn.classList.add('text-gray-500');
+        } else {
+            withdrawSection.classList.add('hidden');
+            transferSection.classList.remove('hidden');
+            transferBtn.classList.add('text-indigo-400', 'border-b-2', 'border-indigo-400');
+            transferBtn.classList.remove('text-gray-500');
+            withdrawBtn.classList.remove('text-indigo-400', 'border-b-2', 'border-indigo-400');
+            withdrawBtn.classList.add('text-gray-500');
+        }
+    }
+</script>

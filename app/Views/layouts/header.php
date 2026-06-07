@@ -37,6 +37,30 @@
             transform-origin: 50% 50%;
         }
     </style>
+    <script>
+        // Check for saved theme preference
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+    </script>
 </head>
 <body class="bg-gray-50 text-gray-900 dark:bg-darkBg dark:text-gray-100 min-h-screen flex flex-col">
     <!-- Navigation -->
@@ -51,9 +75,11 @@
                 <a href="<?= $basePath ?>/" class="hover:text-indigo-500 font-medium">Home</a>
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <a href="<?= $basePath ?>/dashboard" class="hover:text-indigo-500 font-medium">Dashboard</a>
+                    <a href="<?= $basePath ?>/kyc" class="hover:text-indigo-500 font-medium">KYC</a>
                     <?php if (($settings['toggle_projects'] ?? '1') == '1'): ?>
                         <a href="<?= $basePath ?>/projects" class="hover:text-indigo-500 font-medium">Campaigns</a>
                     <?php endif; ?>
+                    <a href="<?= $basePath ?>/offers" class="hover:text-indigo-500 font-medium">Offers</a>
                     <?php if (($settings['toggle_jobs'] ?? '1') == '1'): ?>
                         <a href="<?= $basePath ?>/jobs" class="hover:text-indigo-500 font-medium">Jobs</a>
                     <?php endif; ?>
@@ -64,7 +90,16 @@
                         <a href="<?= $basePath ?>/wallet" class="hover:text-indigo-500 font-medium">Wallet</a>
                     <?php endif; ?>
                     <?php if (($settings['toggle_affiliate'] ?? '1') == '1'): ?>
-                        <a href="<?= $basePath ?>/referrals" class="hover:text-indigo-500 font-medium">Affiliate</a>
+                        <div class="relative group">
+                            <button class="hover:text-indigo-500 font-medium flex items-center gap-1">
+                                <span>Affiliate</span>
+                                <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                            </button>
+                            <div class="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 p-2">
+                                <a href="<?= $basePath ?>/referrals" class="block px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded-xl">My Referrals</a>
+                                <a href="<?= $basePath ?>/leaderboard" class="block px-4 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded-xl">Leaderboard</a>
+                            </div>
+                        </div>
                     <?php endif; ?>
                     <?php if ($_SESSION['user_role'] === 'admin'): ?>
                         <a href="<?= $basePath ?>/admin" class="bg-red-600/20 text-red-400 border border-red-500/30 px-3 py-1 rounded-lg text-sm hover:bg-red-600/30">Admin Panel</a>
@@ -96,6 +131,7 @@
             <a href="<?= $basePath ?>/" class="block hover:bg-gray-800/40 px-3 py-2 rounded-lg">Home</a>
             <?php if (isset($_SESSION['user_id'])): ?>
                 <a href="<?= $basePath ?>/dashboard" class="block hover:bg-gray-800/40 px-3 py-2 rounded-lg">Dashboard</a>
+                <a href="<?= $basePath ?>/kyc" class="block hover:bg-gray-800/40 px-3 py-2 rounded-lg">KYC</a>
                 <?php if (($settings['toggle_projects'] ?? '1') == '1'): ?>
                     <a href="<?= $basePath ?>/projects" class="block hover:bg-gray-800/40 px-3 py-2 rounded-lg">Campaigns</a>
                 <?php endif; ?>
