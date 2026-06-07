@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `referral_code` VARCHAR(50) UNIQUE DEFAULT NULL,
   `referred_by` INT DEFAULT NULL,
   `level_achieved` VARCHAR(50) DEFAULT 'Bronze',
+  `kyc_status` ENUM('unverified', 'pending', 'verified', 'rejected') DEFAULT 'unverified',
+  `kyc_document` VARCHAR(255) DEFAULT NULL,
   `two_fa_enabled` TINYINT(1) DEFAULT 0,
   `two_fa_secret` VARCHAR(255) DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -184,6 +186,15 @@ CREATE TABLE IF NOT EXISTS `transactions` (
   `description` TEXT DEFAULT NULL,
   `status` ENUM('pending', 'approved', 'rejected') DEFAULT 'approved',
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `daily_checkins` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NOT NULL,
+  `checkin_date` DATE NOT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `user_date` (`user_id`, `checkin_date`),
   FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

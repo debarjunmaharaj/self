@@ -10,6 +10,7 @@
         <div id="alert-box" class="hidden mb-6 p-4 rounded-xl text-sm border"></div>
 
         <form id="register-form" class="space-y-4">
+            <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
             <div>
                 <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Full Name</label>
                 <input type="text" name="name" placeholder="John Doe" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors" required>

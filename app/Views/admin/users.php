@@ -26,12 +26,35 @@
                             <td class="py-4 uppercase text-xs font-semibold"><?= htmlspecialchars($u['role']) ?></td>
                             <td class="py-4 font-mono text-indigo-400 text-xs"><?= htmlspecialchars($u['referral_code']) ?></td>
                             <td class="py-4">
-                                <span class="text-xs px-2.5 py-1 rounded-full font-medium uppercase tracking-wider
-                                    <?= $u['status'] === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400' ?>">
-                                    <?= htmlspecialchars($u['status']) ?>
-                                </span>
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-xs px-2.5 py-1 rounded-full font-medium uppercase tracking-wider text-center
+                                        <?= $u['status'] === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400' ?>">
+                                        <?= htmlspecialchars($u['status']) ?>
+                                    </span>
+                                    <span class="text-[10px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider text-center
+                                        <?= $u['kyc_status'] === 'verified' ? 'bg-emerald-500/10 text-emerald-400' : ($u['kyc_status'] === 'pending' ? 'bg-amber-500/10 text-amber-400' : 'bg-gray-800 text-gray-500') ?>">
+                                        KYC: <?= $u['kyc_status'] ?>
+                                    </span>
+                                </div>
                             </td>
-                            <td class="py-4 text-right">
+                            <td class="py-4 text-right space-y-2">
+                                <?php if ($u['kyc_status'] === 'pending'): ?>
+                                    <div class="flex justify-end gap-2 mb-2">
+                                        <a href="<?= $u['kyc_document'] ?>" target="_blank" class="text-[10px] font-bold text-indigo-400 hover:underline">View Doc</a>
+                                        <form action="/admin/users/kyc" method="POST" class="inline">
+                                            <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
+                                            <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
+                                            <input type="hidden" name="status" value="verified">
+                                            <button type="submit" class="text-[10px] font-black text-emerald-500 uppercase">Approve</button>
+                                        </form>
+                                        <form action="/admin/users/kyc" method="POST" class="inline">
+                                            <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
+                                            <input type="hidden" name="user_id" value="<?= $u['id'] ?>">
+                                            <input type="hidden" name="status" value="rejected">
+                                            <button type="submit" class="text-[10px] font-black text-rose-500 uppercase">Reject</button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
                                 <form action="/admin/users/status" method="POST" class="inline">
                                     <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
                                     <input type="hidden" name="user_id" value="<?= $u['id'] ?>">

@@ -1,58 +1,63 @@
-<div class="space-y-8">
-    <div>
-        <h1 class="text-3xl font-bold text-white">CMS Content Customizer</h1>
-        <p class="text-gray-400 mt-1">Adjust headers, CTA buttons, and descriptions instantly.</p>
+<div class="space-y-10">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-4xl font-black text-white tracking-tight">CMS Builder</h1>
+            <p class="text-gray-400 mt-1">Customize your platform's landing pages and content blocks.</p>
+        </div>
+        <button form="pageForm" type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-8 py-3 rounded-2xl shadow-xl shadow-indigo-500/20 transition-all">
+            Publish Homepage Updates
+        </button>
     </div>
 
-    <form action="/admin/pages" method="POST" class="space-y-6">
+    <form id="pageForm" action="/admin/pages" method="POST" class="space-y-8">
         <input type="hidden" name="csrf_token" value="<?= $csrf_token ?>">
 
-        <!-- Hero Section Settings -->
-        <div class="bg-[#111827] border border-gray-800 p-6 rounded-3xl space-y-4">
-            <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-home text-indigo-400 mr-2"></i> Landing Hero Content</h3>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Hero Title</label>
-                    <input type="text" name="hero_title" value="<?= htmlspecialchars($home['hero_title'] ?? 'Build Your Self-Made Success Story') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+        <!-- Hero Section CMS -->
+        <div class="bg-[#111827] border border-gray-800 rounded-[2.5rem] p-8 space-y-6">
+            <h3 class="text-xl font-bold text-white flex items-center space-x-3 border-b border-gray-800 pb-4">
+                <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i>
+                <span>Hero Header Customization</span>
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">Main Headline</label>
+                    <input type="text" name="hero_title" value="<?= htmlspecialchars($home['hero_title'] ?? '') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors">
                 </div>
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Hero Description</label>
-                    <textarea name="hero_desc" rows="3" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"><?= htmlspecialchars($home['hero_desc'] ?? '') ?></textarea>
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">CTA Button Text</label>
+                    <input type="text" name="hero_cta_text" value="<?= htmlspecialchars($home['hero_cta_text'] ?? '') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors">
                 </div>
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Hero CTA Button Text</label>
-                    <input type="text" name="hero_cta_text" value="<?= htmlspecialchars($home['hero_cta_text'] ?? 'Join Campaign Now') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                </div>
-            </div>
-        </div>
-
-        <!-- About Section Settings -->
-        <div class="bg-[#111827] border border-gray-800 p-6 rounded-3xl space-y-4">
-            <h3 class="text-lg font-bold text-white"><i class="fa-solid fa-circle-info text-indigo-400 mr-2"></i> About Us content</h3>
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">About Section Title</label>
-                    <input type="text" name="about_title" value="<?= htmlspecialchars($home['about_title'] ?? 'Who We Are & What We Do') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">About Description Details</label>
-                    <textarea name="about_desc" rows="3" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"><?= htmlspecialchars($home['about_desc'] ?? '') ?></textarea>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Company Mission Statement</label>
-                        <input type="text" name="about_mission" value="<?= htmlspecialchars($home['about_mission'] ?? 'Empower anyone, anywhere to earn their financial freedom.') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Company Vision Statement</label>
-                        <input type="text" name="about_vision" value="<?= htmlspecialchars($home['about_vision'] ?? 'Create the absolute best social referral and learning ecosystem.') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-                    </div>
+                <div class="md:col-span-2 space-y-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">Sub-headline Description</label>
+                    <textarea name="hero_desc" rows="2" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"><?= htmlspecialchars($home['hero_desc'] ?? '') ?></textarea>
                 </div>
             </div>
         </div>
 
-        <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-8 py-3 rounded-xl text-sm transition-colors shadow-lg">
-            Save Page Content Changes
-        </button>
+        <!-- About Section CMS -->
+        <div class="bg-[#111827] border border-gray-800 rounded-[2.5rem] p-8 space-y-6">
+            <h3 class="text-xl font-bold text-white flex items-center space-x-3 border-b border-gray-800 pb-4">
+                <i class="fa-solid fa-address-card text-emerald-500"></i>
+                <span>About & Vision Section</span>
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-2 md:col-span-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">About Section Title</label>
+                    <input type="text" name="about_title" value="<?= htmlspecialchars($home['about_title'] ?? '') ?>" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors">
+                </div>
+                <div class="space-y-2 md:col-span-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">Company Description</label>
+                    <textarea name="about_desc" rows="3" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"><?= htmlspecialchars($home['about_desc'] ?? '') ?></textarea>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">Mission Statement</label>
+                    <textarea name="about_mission" rows="2" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"><?= htmlspecialchars($home['about_mission'] ?? '') ?></textarea>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-gray-500 uppercase tracking-widest">Vision Statement</label>
+                    <textarea name="about_vision" rows="2" class="w-full bg-[#1f2937] border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 transition-colors"><?= htmlspecialchars($home['about_vision'] ?? '') ?></textarea>
+                </div>
+            </div>
+        </div>
     </form>
 </div>

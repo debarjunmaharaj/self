@@ -42,12 +42,19 @@ $router->get('/logout', [\App\Controllers\AuthController::class, 'logout']);
 
 // User Dashboard & Modules Routes
 $router->get('/dashboard', [\App\Controllers\DashboardController::class, 'index']);
+$router->post('/dashboard/checkin', [\App\Controllers\DashboardController::class, 'dailyCheckin']);
 $router->get('/profile', [\App\Controllers\DashboardController::class, 'profile']);
 $router->post('/profile', [\App\Controllers\DashboardController::class, 'updateProfile']);
+$router->get('/kyc', [\App\Controllers\DashboardController::class, 'kyc']);
+$router->post('/kyc', [\App\Controllers\DashboardController::class, 'submitKyc']);
 
 $router->get('/projects', [\App\Controllers\ProjectController::class, 'index']);
 $router->get('/projects/{id}', [\App\Controllers\ProjectController::class, 'show']);
 $router->post('/projects/{id}/submit', [\App\Controllers\ProjectController::class, 'submit']);
+
+$router->get('/offers', [\App\Controllers\OfferController::class, 'index']);
+$router->get('/offers/{id}', [\App\Controllers\OfferController::class, 'show']);
+$router->post('/offers/{id}/apply', [\App\Controllers\OfferController::class, 'apply']);
 
 $router->get('/jobs', [\App\Controllers\JobController::class, 'index']);
 $router->get('/jobs/{id}', [\App\Controllers\JobController::class, 'show']);
@@ -61,7 +68,9 @@ $router->get('/courses/{id}/certificate', [\App\Controllers\CourseController::cl
 
 $router->get('/wallet', [\App\Controllers\WalletController::class, 'index']);
 $router->post('/wallet/withdraw', [\App\Controllers\WalletController::class, 'withdraw']);
+$router->post('/wallet/transfer', [\App\Controllers\WalletController::class, 'transfer']);
 $router->get('/referrals', [\App\Controllers\AffiliateController::class, 'index']);
+$router->get('/leaderboard', [\App\Controllers\AffiliateController::class, 'leaderboard']);
 
 // Admin Control Panel Routes
 $router->get('/admin', [\App\Controllers\AdminController::class, 'index']);
@@ -69,15 +78,24 @@ $router->get('/admin/settings', [\App\Controllers\AdminController::class, 'setti
 $router->post('/admin/settings', [\App\Controllers\AdminController::class, 'saveSettings']);
 $router->get('/admin/users', [\App\Controllers\AdminController::class, 'users']);
 $router->post('/admin/users/status', [\App\Controllers\AdminController::class, 'updateUserStatus']);
+$router->post('/admin/users/kyc', [\App\Controllers\AdminController::class, 'updateKycStatus']);
 $router->get('/admin/projects', [\App\Controllers\AdminController::class, 'projects']);
 $router->post('/admin/projects', [\App\Controllers\AdminController::class, 'saveProject']);
 $router->get('/admin/submissions', [\App\Controllers\AdminController::class, 'submissions']);
 $router->post('/admin/submissions/action', [\App\Controllers\AdminController::class, 'reviewSubmission']);
+$router->get('/admin/offers', [\App\Controllers\AdminController::class, 'offers']);
+$router->post('/admin/offers', [\App\Controllers\AdminController::class, 'saveOffer']);
+$router->get('/admin/offer-applications', [\App\Controllers\AdminController::class, 'offerApplications']);
+$router->post('/admin/offer-applications/action', [\App\Controllers\AdminController::class, 'reviewOfferApplication']);
 $router->get('/admin/jobs', [\App\Controllers\AdminController::class, 'jobs']);
 $router->post('/admin/jobs', [\App\Controllers\AdminController::class, 'saveJob']);
+$router->get('/admin/job-applications', [\App\Controllers\AdminController::class, 'jobApplications']);
+$router->post('/admin/job-applications/action', [\App\Controllers\AdminController::class, 'reviewJobApplication']);
 $router->get('/admin/courses', [\App\Controllers\AdminController::class, 'courses']);
 $router->post('/admin/courses', [\App\Controllers\AdminController::class, 'saveCourse']);
 $router->post('/admin/lessons', [\App\Controllers\AdminController::class, 'saveLesson']);
+$router->post('/admin/quizzes', [\App\Controllers\AdminController::class, 'saveQuiz']);
+$router->post('/admin/quiz-questions', [\App\Controllers\AdminController::class, 'saveQuizQuestion']);
 $router->get('/admin/withdrawals', [\App\Controllers\AdminController::class, 'withdrawals']);
 $router->post('/admin/withdrawals/action', [\App\Controllers\AdminController::class, 'reviewWithdrawal']);
 $router->get('/admin/pages', [\App\Controllers\AdminController::class, 'pages']);

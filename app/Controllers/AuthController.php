@@ -13,6 +13,7 @@ class AuthController extends Controller {
     }
 
     public function login() {
+        $this->validateCsrf();
         $email = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
@@ -49,6 +50,7 @@ class AuthController extends Controller {
     }
 
     public function register() {
+        $this->validateCsrf();
         $name = trim($_POST['name'] ?? '');
         $email = trim($_POST['email'] ?? '');
         $phone = trim($_POST['phone'] ?? '');

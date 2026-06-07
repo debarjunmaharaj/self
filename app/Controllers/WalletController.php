@@ -30,6 +30,51 @@ class WalletController extends Controller {
         ]);
     }
 
+    public function transfer() {
+        $this->checkAuth();
+        $this->validateCsrf();
+        $user_id = $_SESSION['user_id'];
+
+        $target_email = trim($_POST['email'] ?? '');
+        $amount = floatval($_POST['amount'] ?? 0.00);
+
+        if ($amount <= 0) die("Invalid amount.");
+
+        $this->db->beginTransaction();
+        try {
+            // Check balance
+            $stmt = $this->db->prepare("SELECT 
+                SUM(CASE WHEN type = 'credit' AND status = 'approved' THEN amount ELSE 0 END) - 
+                SUM(CASE WHEN type = 'debit' AND status IN ('approved', 'pending') THEN amount ELSE 0 END) as balance 
+                FROM transactions WHERE user_id = ?");
+            $stmt->execute([$user_id]);
+            $balance = $stmt->fetchColumn() ?? 0.00;
+
+            if ($amount > $balance) throw new \Exception("Insufficient balance.");
+
+            // Find target user
+            $stmt = $this->db->prepare("SELECT id, name FROM users WHERE email = ? AND id != ?");
+            $stmt->execute([$target_email, $user_id]);
+            $target = $stmt->fetch();
+
+            if (!$target) throw new \Exception("Recipient user not found.");
+
+            // 1. Debit sender
+            $stmt = $this->db->prepare("INSERT INTO transactions (user_id, type, amount, reference_type, description, status) VALUES (?, 'debit', ?, 'admin', ?, 'approved')");
+            $stmt->execute([$user_id, $amount, "P2P Transfer to " . $target['name']]);
+
+            // 2. Credit recipient
+            $stmt = $this->db->prepare("INSERT INTO transactions (user_id, type, amount, reference_type, description, status) VALUES (?, 'credit', ?, 'admin', ?, 'approved')");
+            $stmt->execute([$target['id'], $amount, "P2P Transfer from " . $_SESSION['user_name']]);
+
+            $this->db->commit();
+            $this->redirect('/wallet');
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            die($e->getMessage());
+        }
+    }
+
     public function withdraw() {
         $this->checkModule('toggle_withdrawals');
         $this->checkAuth();
